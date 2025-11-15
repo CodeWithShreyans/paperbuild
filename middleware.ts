@@ -13,7 +13,7 @@ export const middleware = paymentMiddleware(
       config: {
         description: "Commit AI-generated changes to repository",
         inputSchema: {
-          // @ts-ignore
+          // @ts-expect-error - x402-next schema types
           type: "object",
           properties: {
             jobId: {

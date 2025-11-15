@@ -1,16 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { executeModifyWorkflow } from "../lib/payer-agent";
 
-type Status =
-  | "idle"
-  | "modifying"
-  | "payment-required"
-  | "paying"
-  | "committing"
-  | "success"
-  | "error";
+type Status = "idle" | "processing" | "success" | "error";
 
 export default function ModifyForm() {
   const [repoUrl, setRepoUrl] = useState("");
@@ -23,29 +15,37 @@ export default function ModifyForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    setStatus("modifying");
+    setStatus("processing");
     setError(null);
     setJobId(null);
 
     try {
-      const result = await executeModifyWorkflow(repoUrl, githubPat, prompt);
+      // Call Agent 1 (server-side endpoint)
+      const response = await fetch("/api/execute", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ repoUrl, githubPat, prompt }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setStatus("error");
+        setError(result.error || "Unknown error");
+        return;
+      }
 
       setJobId(result.jobId);
-
-      if (result.commitResult.success) {
-        setStatus("success");
-      } else {
-        setStatus("error");
-        setError(result.commitResult.error || "Unknown error");
-      }
+      setStatus("success");
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Unknown error occurred");
     }
   };
 
-  const isProcessing =
-    status === "modifying" || status === "paying" || status === "committing";
+  const isProcessing = status === "processing";
 
   return (
     <div className="w-full max-w-2xl space-y-6">
@@ -136,10 +136,7 @@ export default function ModifyForm() {
             className="w-full rounded-lg bg-black px-6 py-3 font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-50 dark:text-black dark:hover:bg-zinc-200"
           >
             {status === "idle" && "Modify Repository ($0.01)"}
-            {status === "modifying" && "Processing Modification..."}
-            {status === "payment-required" && "Payment Required..."}
-            {status === "paying" && "Processing Payment..."}
-            {status === "committing" && "Committing Changes..."}
+            {status === "processing" && "Processing..."}
             {status === "success" && "Modify Another Repository"}
             {status === "error" && "Try Again"}
           </button>
@@ -152,17 +149,10 @@ export default function ModifyForm() {
             Status:
           </div>
           <div className="space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {status === "modifying" && (
-              <div>Running Claude agent in sandbox...</div>
-            )}
-            {status === "payment-required" && (
-              <div>Payment required: $0.01</div>
-            )}
-            {status === "paying" && (
-              <div>Processing payment via CDP wallet...</div>
-            )}
-            {status === "committing" && (
-              <div>Committing changes to repository...</div>
+            {status === "processing" && (
+              <div>
+                Processing modification, payment, and commit server-side...
+              </div>
             )}
             {status === "success" && (
               <div className="text-green-600 dark:text-green-400">
@@ -185,9 +175,8 @@ export default function ModifyForm() {
 
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
         <p className="text-sm text-blue-800 dark:text-blue-200">
-          <strong>No wallet connection needed!</strong> Payments are handled
-          automatically using a CDP Server Wallet configured by the server
-          admin.
+          <strong>Fully automated!</strong> The server handles modification,
+          payment (via CDP wallet), and commit - all in one request.
         </p>
       </div>
     </div>

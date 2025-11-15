@@ -4,10 +4,17 @@ A pay-per-use version of Paperbuild that uses Coinbase x402 payment protocol to 
 
 ## Architecture
 
-The system consists of two agents:
+The system consists of two agents (both server-side):
 
 - **Agent 2 (Payee/Seller)**: Provides the modification service, protected by x402 payment middleware
-- **Agent 1 (Payer/Buyer)**: Consumes the service, handles payment automatically
+  - `/api/modify` - Runs Claude agent in sandbox
+  - `/api/commit` - Commits changes (402 if unpaid, commits if paid)
+  
+- **Agent 1 (Payer/Buyer)**: Consumes Agent 2's service, handles payment automatically
+  - `/api/execute` - Orchestrates: modify → commit → pay → commit
+  - `/api/process-payment` - Sends USDC via CDP wallet
+
+**Frontend**: Simple form that calls `/api/execute` - all agent and payment logic is server-side
 
 ## Setup
 
@@ -73,34 +80,54 @@ bun dev
 
 ### Flow
 
-1. **Modify Request**: Agent 1 calls `/api/modify` with repo URL and prompt
-   - Claude agent runs in Vercel Sandbox
-   - Changes are staged but not pushed
+**Frontend → Agent 1 → Agent 2**
+
+1. **User Request**: Frontend calls `/api/execute` with repo URL, GitHub PAT, and prompt
+
+2. **Agent 1 calls Agent 2 (modify)**: Calls `/api/modify`
+   - Agent 2 runs Claude agent in Vercel Sandbox
+   - Changes are staged and committed but not pushed
    - Returns sandbox ID as job ID
 
-2. **Payment Required**: Agent 1 calls `/api/commit` with job ID
+3. **Agent 1 calls Agent 2 (commit)**: Calls `/api/commit` with job ID
    - x402 middleware intercepts and returns 402 Payment Required
    - Includes payment options in response
 
-3. **Payment Processing**: Server processes payment automatically
-   - Uses persistent CDP Server Wallet to sign and send USDC transfer
-   - Transaction sent to seller's address
-   - Generates payment receipt with transaction hash
+4. **Agent 1 processes payment**: x402-fetch automatically handles 402
+   - Detects 402 response and payment requirements
+   - Uses CDP Server Wallet to sign and send USDC transfer
+   - Transaction sent to Agent 2's wallet address
+   - Automatically retries commit request with payment proof
 
-4. **Commit**: Agent 1 retries `/api/commit` with payment receipt
+5. **Agent 2 verifies and commits**: `/api/commit` receives retry with payment
    - x402 middleware verifies payment on-chain
    - Git push executes
    - Sandbox cleanup
+   - Returns success
+
+6. **Agent 1 returns to frontend**: Success response with job ID
+
+**All agent and payment operations happen server-side!**
 
 ### Key Files
 
+**Agent 1 (Payer/Buyer) - Server-side:**
+- `app/api/execute/route.ts` - Main orchestrator using x402-fetch for payment
+
+**Agent 2 (Payee/Seller) - Server-side:**
 - `middleware.ts` - x402 payment middleware configuration
 - `app/api/modify/route.ts` - Creates sandbox and runs Claude agent
 - `app/api/modify/service.ts` - Claude agent service logic
 - `app/api/commit/route.ts` - Commits changes after payment verification
-- `app/lib/buyer-client.ts` - Handles 402 responses and payment processing
-- `app/lib/payer-agent.ts` - Agent 1 orchestration logic
-- `app/lib/jobs.ts` - Minimal state storage for job metadata
+
+**Supporting:**
+- `app/lib/cdp-signer.ts` - CDP to viem account adapter for x402-fetch
+- `app/lib/jobs.ts` - Job metadata storage
+- `scripts/setup-cdp-wallet.ts` - One-time CDP wallet setup
+
+**Frontend:**
+- `app/components/modify-form.tsx` - Simple form (just calls /api/execute)
+- `app/page.tsx` - Home page
 
 ## Payment Configuration
 
@@ -162,12 +189,14 @@ The PAT is only stored temporarily during the modification process and is not pe
 
 - **Frontend**: Next.js 16 with App Router, React 19, Tailwind CSS
 - **Server Wallet**: @coinbase/cdp-sdk for automated wallet management
-- **Payment**: x402-next (seller), CDP Server Wallet (buyer)
+- **Payment Protocol**: 
+  - Seller: x402-next middleware for payment protection
+  - Buyer: x402-fetch for automatic payment handling
 - **AI Agent**: Claude Code via @anthropic-ai/claude-code
 - **Sandbox**: Vercel Sandbox for isolated git operations
 - **Blockchain**: Base (mainnet) or Base Sepolia (testnet)
 - **Token**: USDC (native on Base)
-- **Transaction Signing**: viem for EVM transaction handling
+- **Transaction Signing**: viem + CDP SDK integration
 
 ## Learn More
 
