@@ -1,4 +1,5 @@
 import { paymentMiddleware } from "x402-next";
+import { facilitator } from "@coinbase/x402";
 
 // Configure the payment middleware
 export const proxy = paymentMiddleware(
@@ -36,7 +37,8 @@ export const proxy = paymentMiddleware(
       price: "$0.01",
       network: "base", // Always use base mainnet
       config: {
-        description: "Commit AI-generated changes to repository (Base mainnet only)",
+        description:
+          "Commit AI-generated changes to repository (Base mainnet only)",
         inputSchema: {
           // @ts-expect-error - x402-next schema types
           type: "object",
@@ -61,7 +63,7 @@ export const proxy = paymentMiddleware(
   {
     url:
       process.env.NETWORK === "base"
-        ? "https://x402.org/facilitator" // For mainnet, use Coinbase facilitator
+        ? facilitator.url // For mainnet, use Coinbase facilitator
         : "https://x402.org/facilitator", // For testnet
   },
 );
