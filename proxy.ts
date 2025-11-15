@@ -1,7 +1,7 @@
 import { paymentMiddleware } from "x402-next";
 
 // Configure the payment middleware
-export const middleware = paymentMiddleware(
+export const proxy = paymentMiddleware(
   (process.env.RESOURCE_WALLET_ADDRESS as `0x${string}`) ||
     "0xYourWalletAddress", // your receiving wallet address
   {
@@ -44,4 +44,5 @@ export const middleware = paymentMiddleware(
 // Configure which paths the middleware should run on
 export const config = {
   matcher: ["/api/commit"],
+  runtime: "nodejs",
 };
