@@ -233,6 +233,7 @@ export default function ModifyForm() {
                   onChange={(e) => setGithubPat(e.target.value)}
                   placeholder="github_pat_xxxxxxxxxxxx"
                   required
+                  autoComplete="off"
                   disabled={isProcessing}
                   className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2 text-black placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:placeholder:text-zinc-500 disabled:opacity-50"
                 />
@@ -354,6 +355,7 @@ export default function ModifyForm() {
                 <input
                   id="manualGithubPat"
                   type="password"
+                  autoComplete="off"
                   value={githubPat}
                   onChange={(e) => setGithubPat(e.target.value)}
                   placeholder="github_pat_xxxxxxxxxxxx"

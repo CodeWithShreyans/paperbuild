@@ -32,6 +32,31 @@ export const proxy = paymentMiddleware(
         },
       },
     },
+    "/api/commit-locus": {
+      price: "$0.01",
+      network: "base", // Always use base mainnet
+      config: {
+        description: "Commit AI-generated changes to repository (Base mainnet only)",
+        inputSchema: {
+          // @ts-expect-error - x402-next schema types
+          type: "object",
+          properties: {
+            jobId: {
+              type: "string",
+              description: "The sandbox/job ID from the modify endpoint",
+            },
+          },
+          required: ["jobId"],
+        },
+        outputSchema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean" },
+            message: { type: "string" },
+          },
+        },
+      },
+    },
   },
   {
     url:
@@ -43,5 +68,5 @@ export const proxy = paymentMiddleware(
 
 // Configure which paths the middleware should run on
 export const config = {
-  matcher: ["/api/commit"],
+  matcher: ["/api/commit", "/api/commit-locus"],
 };
