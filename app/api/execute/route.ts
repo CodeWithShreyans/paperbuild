@@ -16,7 +16,9 @@ const executeRequestSchema = z.object({
 });
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+  process.env.NODE_ENV === "production"
+    ? "https://paperbuild.vercel.app"
+    : "http://localhost:3000";
 
 /**
  * Main execution endpoint - handles the full workflow
