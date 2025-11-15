@@ -123,7 +123,6 @@ bun dev
 
 **Supporting:**
 - `app/lib/cdp-signer.ts` - CDP to viem account adapter (uses toAccount)
-- `app/lib/jobs.ts` - Job metadata storage
 - `scripts/setup-cdp-wallet.ts` - One-time CDP wallet setup
 
 **Frontend:**

@@ -1,4 +1,3 @@
-import { getJobMetadata, deleteJobMetadata } from "@/lib/jobs";
 import { Sandbox } from "@vercel/sandbox";
 import { z } from "zod";
 import type { NextRequest } from "next/server";
@@ -18,12 +17,6 @@ export async function POST(request: NextRequest) {
 
     const { jobId: sandboxId } = parsed.data;
 
-    // Get job metadata
-    const metadata = getJobMetadata(sandboxId);
-    if (!metadata) {
-      return Response.json({ error: "Job not found" }, { status: 404 });
-    }
-
     // Get sandbox instance
     const sandbox = await Sandbox.get({ sandboxId });
     if (!sandbox) {
@@ -32,18 +25,13 @@ export async function POST(request: NextRequest) {
 
     // Payment is verified by the x402 middleware
     // If we reach here, payment has been successful
-    // Remote is already authenticated from sandbox creation
+    // Branch is already checked out and tracked from modify step
 
     try {
+      // Push current branch (already set upstream during modify)
       const gitPush = await sandbox.runCommand({
         cmd: "git",
-        args: [
-          "push",
-          "--set-upstream",
-          "origin",
-          metadata.branchName,
-          "--force",
-        ],
+        args: ["push", "--force"],
         stdout: process.stdout,
         stderr: process.stderr,
       });
@@ -56,9 +44,8 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Cleanup
+      // Cleanup sandbox
       await sandbox.stop();
-      deleteJobMetadata(sandboxId);
 
       return Response.json({
         success: true,

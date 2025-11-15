@@ -1,5 +1,4 @@
 import { modifyWithAI } from "./service";
-import { createJobMetadata } from "@/lib/jobs";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import type { NextRequest } from "next/server";
@@ -25,18 +24,15 @@ export async function POST(request: NextRequest) {
     const branchName = `paperbuild-${randomUUID().slice(0, 8)}`;
 
     // Run Claude agent in sandbox
-    const { sandbox, branchName: actualBranchName } = await modifyWithAI({
+    const { sandbox } = await modifyWithAI({
       prompt,
       repoUrl,
       githubPat,
       branchName,
     });
 
-    // Store minimal metadata, use sandbox ID as job ID
-    const sandboxId = sandbox.sandboxId;
-    createJobMetadata(sandboxId, actualBranchName, repoUrl, githubPat, prompt);
-
-    return Response.json({ jobId: sandboxId });
+    // Return sandbox ID as job ID
+    return Response.json({ jobId: sandbox.sandboxId });
   } catch (error) {
     console.error("Error in modify endpoint", error);
     return Response.json(

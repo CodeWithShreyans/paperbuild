@@ -79,6 +79,17 @@ export const modifyWithAI = async ({
     });
     console.log("Git name", gitName.exitCode);
 
+    const gitConfigPushAutoSetupRemote = await sandbox.runCommand({
+      cmd: "git",
+      args: ["config", "push.autoSetupRemote", "true"],
+      stdout: process.stdout,
+      stderr: process.stderr,
+    });
+    console.log(
+      "Git config push.autoSetupRemote",
+      gitConfigPushAutoSetupRemote.exitCode,
+    );
+
     // Checkout or create branch
     const checkout = await sandbox.runCommand({
       cmd: "git",
