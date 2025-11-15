@@ -112,21 +112,22 @@ bun dev
 ### Key Files
 
 **Agent 1 (Payer/Buyer) - Server-side:**
-- `app/api/execute/route.ts` - Main orchestrator using x402-fetch for payment
+- `app/api/execute/route.ts` - Full workflow orchestrator (auto mode)
+- `app/api/commit-with-payment/route.ts` - Step 3 wrapper using wrapFetchWithPayment (manual mode)
 
 **Agent 2 (Payee/Seller) - Server-side:**
-- `middleware.ts` - x402 payment middleware configuration
+- `middleware.ts` - x402 payment middleware configuration (deleted, now in proxy.ts)
 - `app/api/modify/route.ts` - Creates sandbox and runs Claude agent
 - `app/api/modify/service.ts` - Claude agent service logic
 - `app/api/commit/route.ts` - Commits changes after payment verification
 
 **Supporting:**
-- `app/lib/cdp-signer.ts` - CDP to viem account adapter for x402-fetch
+- `app/lib/cdp-signer.ts` - CDP to viem account adapter (uses toAccount)
 - `app/lib/jobs.ts` - Job metadata storage
 - `scripts/setup-cdp-wallet.ts` - One-time CDP wallet setup
 
 **Frontend:**
-- `app/components/modify-form.tsx` - Simple form (just calls /api/execute)
+- `app/components/modify-form.tsx` - Dual-mode form (auto + manual step-by-step)
 - `app/page.tsx` - Home page
 
 ## Payment Configuration
@@ -149,13 +150,20 @@ Use `base-sepolia` network for testing without real funds.
 
 ## Demo UI
 
-The demo page at `/` provides a simple interface to:
+The demo page at `/` provides two modes:
 
-1. **Enter Repository Details**: Input repository URL and GitHub Personal Access Token
-2. **Enter Modification Prompt**: Describe the changes you want to make
-3. **Submit**: Click to start the modification process
-4. **Automatic Payment**: Server handles payment via CDP wallet
-5. **Track Progress**: Real-time status updates throughout the flow
+### Automatic Mode (One-Click)
+1. **Enter Details**: Repository URL, GitHub PAT, and modification prompt
+2. **Click Submit**: Single button triggers entire workflow
+3. **Server handles everything**: Modify → 402 → Pay → Commit
+4. **See result**: Success or error message
+
+### Step-by-Step Mode (Manual Demo)
+1. **Step 1**: Click "Start Modification" → Calls `/api/modify` → Shows job ID
+2. **Step 2**: Click "Request Commit" → Calls `/api/commit` → Shows raw 402 response with payment options
+3. **Step 3**: Click "Pay & Commit" → Uses `wrapFetchWithPayment` → Automatically pays and commits → Shows success with payment details
+
+Each step displays its JSON response and buttons appear sequentially as steps complete.
 
 ### Requirements for Users
 
