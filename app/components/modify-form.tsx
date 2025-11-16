@@ -161,7 +161,7 @@ export default function ModifyForm() {
     <div className="w-full max-w-4xl space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold text-black dark:text-zinc-50">
-          Pay-per-use AI Agent
+          Paperbuild
         </h1>
         <p className="text-lg text-zinc-600 dark:text-zinc-400">
           Modify GitHub repositories (public or private) with AI. Automatic
