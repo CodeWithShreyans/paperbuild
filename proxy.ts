@@ -60,12 +60,11 @@ export const proxy = paymentMiddleware(
       },
     },
   },
-  {
-    url:
-      process.env.NETWORK === "base"
-        ? facilitator.url // For mainnet, use Coinbase facilitator
-        : "https://x402.org/facilitator", // For testnet
-  },
+  process.env.NETWORK === "base"
+    ? facilitator
+    : {
+        url: "https://x402.org/facilitator", // For testnet
+      },
 );
 
 // Configure which paths the middleware should run on
